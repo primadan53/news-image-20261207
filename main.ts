@@ -33,11 +33,16 @@ function die(msg) {
 
 // Read width/height out of the PNG IHDR chunk (bytes 16..23).
 // Returns null when the buffer is not a PNG at all.
+// A well-formed IHDR chunk carries exactly 13 bytes of data
+// (width, height, bit depth, colour type, compression, filter,
+// interlace), so a length field other than 13 means the chunk is
+// malformed even when the magic and the "IHDR" label look right.
 function pngDims(buf) {
   if (buf.length < 24) return null;
   for (let i = 0; i < 8; i++) {
     if (buf[i] !== PNG_HEAD[i]) return null;
   }
+  if (buf.readUInt32BE(8) !== 13) return null;
   if (buf.toString("ascii", 12, 16) !== "IHDR") return null;
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
